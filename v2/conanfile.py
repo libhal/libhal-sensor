@@ -23,7 +23,8 @@ from conan.tools.scm import Version
 from pathlib import Path
 
 
-required_conan_version = ">=2.2.0"
+# 2.33.0 is the first release that knows clang 23
+required_conan_version = ">=2.33.0"
 
 
 class libhal_sensor_conan(ConanFile):
@@ -43,40 +44,16 @@ class libhal_sensor_conan(ConanFile):
     def _min_cppstd(self):
         return "23"
 
-    @property
-    def _compilers_minimum_version(self):
-        return {
-            "gcc": ("14", "GCC 14+ required for libhal-sensor"),
-            "clang": (
-                "19",
-                "Clang 19+ required for libhal-sensor"
-            ),
-            "apple-clang": (
-                "19.0.0",
-                "Apple Clang 19+ for libhal-sensor"
-            ),
-            "msvc": (
-                "193.4",
-                "MSVC 14.34+ (Visual Studio 17.4+) for libhal-sensor"
-            )
-        }
-
     def _validate_compiler_version(self):
-        """Validate compiler version against minimum requirements"""
+        """Only LLVM 23 and newer is supported for now"""
         compiler = str(self.settings.compiler)
         version = str(self.settings.compiler.version)
-
-        # Map Visual Studio to msvc for consistency
-        compiler_key = "msvc" if compiler == "Visual Studio" else compiler
-
-        min_versions = self._compilers_minimum_version
-        if compiler_key not in min_versions:
+        if compiler != "clang":
             raise ConanInvalidConfiguration(
-                f"Compiler {compiler} is not supported for C++20 modules")
-
-        min_version, error_msg = min_versions[compiler_key]
-        if Version(version) < min_version:
-            raise ConanInvalidConfiguration(error_msg)
+                f"Compiler {compiler} is not supported, use LLVM 23 or newer")
+        if Version(version) < "23":
+            raise ConanInvalidConfiguration(
+                "LLVM 23 or newer is required for libhal-sensor")
 
     def validate(self):
         if self.settings.get_safe("compiler.cppstd"):
