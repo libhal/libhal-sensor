@@ -27,6 +27,9 @@ libhal_project_init()
 libhal_add_library(sensor
     MODULES
         modules/hal.sensor.cppm
+        modules/tmp102.cppm
+    SOURCES
+        src/tmp102.cpp
 )
 
 target_link_libraries(sensor
@@ -39,7 +42,9 @@ libhal_apply_compile_options(sensor)
 libhal_install_library(sensor NAMESPACE libhal PACKAGE_NAME libhal-sensor)
 libhal_add_tests(sensor
     TEST_NAMES
-        main
+        tmp102
+    MODULES
+        tests/fake_i2c.cppm
     LINK_LIBRARIES
         libhal::libhal
         libhal::util

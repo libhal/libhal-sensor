@@ -21,3 +21,5 @@
  */
 
 export module hal.sensor;
+
+export import :tmp102;
