@@ -26,6 +26,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pre-commit:
+    name: 🧹 Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pre-commit/action@v3.0.1
+
   # Path filtering is done here rather than with `on.<event>.paths` because a
   # workflow skipped by a path filter never reports its checks, leaving
   # required status checks stuck in "pending".
@@ -134,6 +144,7 @@ jobs:
     name: ✅ CI Status
     if: always()
     needs:
+      - pre-commit
       - changes
       - library_check_v1
       - deployment_check_v1
