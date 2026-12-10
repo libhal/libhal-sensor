@@ -22,4 +22,5 @@
 
 export module hal.sensor;
 
+export import :as5600;
 export import :tmp102;

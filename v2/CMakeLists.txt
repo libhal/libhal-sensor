@@ -27,8 +27,10 @@ libhal_project_init()
 libhal_add_library(sensor
     MODULES
         modules/hal.sensor.cppm
+        modules/as5600.cppm
         modules/tmp102.cppm
     SOURCES
+        src/as5600.cpp
         src/tmp102.cpp
 )
 
@@ -42,6 +44,7 @@ libhal_apply_compile_options(sensor)
 libhal_install_library(sensor NAMESPACE libhal PACKAGE_NAME libhal-sensor)
 libhal_add_tests(sensor
     TEST_NAMES
+        as5600
         tmp102
     MODULES
         tests/fake_i2c.cppm
