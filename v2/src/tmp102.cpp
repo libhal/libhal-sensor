@@ -79,20 +79,21 @@ hal::nanokelvin tmp102::driver_read()
   std::array const pointer{ temperature_register };
   auto const data = hal::write_then_read<2>(*m_i2c, m_address, { pointer });
 
-  // In the 12-bit format, the register is the temperature in signed 8.8
-  // fixed point: the first byte is whole degrees Celsius and the second is
-  // the fraction, with its low 4 bits always 0 (section 6.5.2, Tables 6-8
-  // and 6-9: https://www.ti.com/lit/ds/symlink/tmp102.pdf#page=17). Read as
-  // a signed 16-bit value, it counts 1/256 °C. The mask keeps a stray low bit
-  // from adding error.
+  // In the 12-bit format, bits 15 to 4 of the register are a two's
+  // complement count of 0.0625 °C steps, and bits 3 to 0 are always 0
+  // (section 6.5.2, Tables 6-8 and 6-9:
+  // https://www.ti.com/lit/ds/symlink/tmp102.pdf#page=17). Read as a signed
+  // 16-bit value, the register is 16 times the count. Masking the low 4 bits
+  // first makes the divide by 16 exact, so it compiles to one arithmetic
+  // shift.
   auto const word =
     static_cast<hal::u16>((hal::u32{ data[0] } << 8U) | hal::u32{ data[1] });
-  hal::i64 const count = static_cast<hal::i16>(word & 0xFFF0U);
+  hal::i64 const steps = static_cast<hal::i16>(word & 0xFFF0U) / 16;
 
-  constexpr auto celsius_256ths =
-    mp_units::mag_ratio<1, 256> * mp_units::si::degree_Celsius;
+  constexpr auto sixteenth_celsius =
+    mp_units::mag_ratio<1, 16> * mp_units::si::degree_Celsius;
   auto const celsius =
-    mp_units::si::ice_point + mp_units::delta<celsius_256ths>(count);
+    mp_units::si::ice_point + mp_units::delta<sixteenth_celsius>(steps);
   hal::nanokelvin const result =
     celsius.quantity_from(mp_units::si::absolute_zero);
   return result;
