@@ -28,7 +28,7 @@ namespace hal::sensor {
  *
  * ```cpp
  * hal::sensor::tmp102 tmp(i2c);
- * auto const temperature = tmp.read();  // hal::kelvin
+ * auto const temperature = tmp.read();  // hal::nanokelvin
  * ```
  *
  * `read()` waits for the conversion with `hal::sleep_for()`, so a waiter
@@ -70,7 +70,7 @@ private:
    * @throws hal::io_error - on an I2C bus error.
    * @throws hal::timed_out - if a transaction doesn't finish in time.
    */
-  hal::kelvin driver_read() override;
+  hal::nanokelvin driver_read() override;
 
   hal::ref<hal::i2c> m_i2c;
   hal::byte m_address;

@@ -23,13 +23,14 @@ import test_sensor;
 namespace {
 constexpr hal::byte address = hal::sensor::tmp102::address_ground;
 
-/// The temperature the sensor reports for one register value, in kelvin
-float read_kelvin(hal::byte p_msb, hal::byte p_lsb)
+/// The temperature the sensor reports for one register value, in nanokelvin
+hal::i64 read_nanokelvin(hal::byte p_msb, hal::byte p_lsb)
 {
   test::fake_i2c i2c;
   hal::sensor::tmp102 sensor(i2c);
   i2c.read_queue = { p_msb, p_lsb };
-  return sensor.read().numerical_value_in(mp_units::si::kelvin);
+  auto const temperature = sensor.read();
+  return temperature.numerical_value_in(temperature.unit);
 }
 }  // namespace
 
@@ -84,24 +85,24 @@ int main()
     expect(that % 2 == i2c.calls[1].read_size);
   };
 
-  "read converts the register to kelvin"_test = []() {
+  "read converts the register to nanokelvin"_test = []() {
     // Exercise + Verify
     // Examples from the datasheet's temperature data format table
     // 25 °C: 0001 1001 0000
-    expect(that % std::abs(read_kelvin(0x19, 0x00) - 298.15f) < 0.001f);
+    expect(that % 298'150'000'000 == read_nanokelvin(0x19, 0x00));
     // 0.0625 °C: 0000 0000 0001
-    expect(that % std::abs(read_kelvin(0x00, 0x10) - 273.2125f) < 0.001f);
+    expect(that % 273'212'500'000 == read_nanokelvin(0x00, 0x10));
     // 127.9375 °C: 0111 1111 1111, the largest reading
-    expect(that % std::abs(read_kelvin(0x7F, 0xF0) - 401.0875f) < 0.001f);
+    expect(that % 401'087'500'000 == read_nanokelvin(0x7F, 0xF0));
   };
 
   "read keeps the sign of temperatures below zero"_test = []() {
     // Exercise + Verify
     // -0.25 °C: 1111 1111 1100
-    expect(that % std::abs(read_kelvin(0xFF, 0xC0) - 272.9f) < 0.001f);
+    expect(that % 272'900'000'000 == read_nanokelvin(0xFF, 0xC0));
     // -25 °C: 1110 0111 0000
-    expect(that % std::abs(read_kelvin(0xE7, 0x00) - 248.15f) < 0.001f);
+    expect(that % 248'150'000'000 == read_nanokelvin(0xE7, 0x00));
     // -55 °C: 1100 1001 0000
-    expect(that % std::abs(read_kelvin(0xC9, 0x00) - 218.15f) < 0.001f);
+    expect(that % 218'150'000'000 == read_nanokelvin(0xC9, 0x00));
   };
 }

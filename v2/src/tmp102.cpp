@@ -41,7 +41,7 @@ tmp102::tmp102(hal::ref<hal::i2c> p_i2c, hal::byte p_address)
   hal::write(*m_i2c, m_address, { command });
 }
 
-hal::kelvin tmp102::driver_read()
+hal::nanokelvin tmp102::driver_read()
 {
   std::array const start{ configuration_register,
                           static_cast<hal::byte>(one_shot | shutdown) };
@@ -60,9 +60,11 @@ hal::kelvin tmp102::driver_read()
   auto const word =
     static_cast<hal::u16>((hal::u32{ data[0] } << 8U) | hal::u32{ data[1] });
   auto const steps = static_cast<hal::i16>(word) / 16;
-  constexpr float celsius_per_step = 0.0625f;
-  constexpr float kelvin_at_zero_celsius = 273.15f;
-  return mp_units::delta<mp_units::si::kelvin>(
-    (static_cast<float>(steps) * celsius_per_step) + kelvin_at_zero_celsius);
+  // One 0.0625 °C step is exactly 62,500,000 nK, and 0 °C is exactly
+  // 273,150,000,000 nK.
+  constexpr hal::i64 nanokelvin_per_step = 62'500'000;
+  constexpr hal::i64 nanokelvin_at_zero_celsius = 273'150'000'000;
+  return mp_units::delta<mp_units::si::nano<mp_units::si::kelvin>>(
+    (steps * nanokelvin_per_step) + nanokelvin_at_zero_celsius);
 }
 }  // namespace hal::sensor
