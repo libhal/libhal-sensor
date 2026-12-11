@@ -23,21 +23,40 @@ import scatter_span;
 import :as5600;
 
 namespace hal::sensor {
+// AS5600 datasheet, DS000365 v1-06 (June 2018), from the product page:
+// https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5600-position-sensor
+// Register addresses are from Figure 21, the register map, on page 18.
 namespace {
-// Register addresses, from the datasheet's register map
+/// CONF, high byte: WD (watchdog), FTH (fast filter threshold) and SF (slow
+/// filter). Figure 22, page 19.
 constexpr hal::byte conf_high = 0x07;
+/// CONF, low byte: PWMF, OUTS (output stage), HYST (hysteresis) and PM
+/// (power mode). Figure 22, page 19.
 constexpr hal::byte conf_low = 0x08;
+/// STATUS: MD (magnet detected), ML (too weak) and MH (too strong).
+/// Figure 23, page 20.
 constexpr hal::byte status_register = 0x0B;
+/// RAW ANGLE, high byte first: the angle before the start, stop and range
+/// settings scale it. Page 19.
 constexpr hal::byte raw_angle = 0x0C;
+/// AGC: the automatic gain control's gain. The chip adjusts its gain to make
+/// up for the magnet's strength, air gap and temperature, so the gain shows
+/// how well the magnet is placed. Page 20.
 constexpr hal::byte agc = 0x1A;
+/// MAGNITUDE, high byte first: the magnetic field's magnitude, as the chip's
+/// CORDIC computes it. Page 20.
 constexpr hal::byte magnitude_register = 0x1B;
 
-// Bits of the registers above
-constexpr auto power_mode_mask = hal::bit_mask::from(1, 0);
-constexpr auto watchdog_bit = hal::bit_mask::from(5);
-constexpr auto too_strong_bit = hal::bit_mask::from(3);
-constexpr auto too_weak_bit = hal::bit_mask::from(4);
-constexpr auto detected_bit = hal::bit_mask::from(5);
+/// PM(1:0), bits 1 and 0 of `conf_low`
+constexpr auto power_mode_mask = hal::bit_mask::from<1, 0>();
+/// WD, bit 13 of CONF: bit 5 of `conf_high`
+constexpr auto watchdog_bit = hal::bit_mask::from<5>();
+/// MH, bit 3 of STATUS
+constexpr auto too_strong_bit = hal::bit_mask::from<3>();
+/// ML, bit 4 of STATUS
+constexpr auto too_weak_bit = hal::bit_mask::from<4>();
+/// MD, bit 5 of STATUS
+constexpr auto detected_bit = hal::bit_mask::from<5>();
 
 /// Read registers, starting at `p_register`, in one transaction
 template<std::size_t count>
@@ -55,23 +74,24 @@ hal::u16 twelve_bits(hal::i2c& p_i2c, hal::byte p_register)
   return static_cast<hal::u16>(((data[0] & 0x0FU) << 8U) | data[1]);
 }
 
-/// Change some bits of one register, keeping the rest
-void modify_register(hal::i2c& p_i2c,
-                     hal::byte p_register,
-                     hal::bit_mask p_mask,
-                     hal::byte p_value)
+/// Change the `Mask` bits of one register, keeping the rest. The datasheet
+/// asks for this, since unused bits may hold factory settings (Figure 21,
+/// note 1, page 18).
+template<hal::bit_mask Mask>
+void modify_register(hal::i2c& p_i2c, hal::byte p_register, hal::byte p_value)
 {
   auto const current = read_registers<1>(p_i2c, p_register)[0];
   std::array const command{
-    p_register, hal::bit_value<hal::byte>(current).insert(p_mask, p_value).get()
+    p_register, hal::bit_value<hal::byte>(current).insert<Mask>(p_value).get()
   };
   hal::write(p_i2c, as5600::address, { command });
 }
 }  // namespace
 
-as5600::as5600(hal::ref<hal::i2c> p_i2c)
+as5600::as5600(hal::ref<hal::i2c> p_i2c, power_mode p_mode)
   : m_i2c(p_i2c)
 {
+  power(p_mode);
 }
 
 hal::i64 as5600::driver_read()
@@ -88,9 +108,9 @@ as5600::status_t as5600::status()
 {
   auto const value = read_registers<1>(*m_i2c, status_register)[0];
   return {
-    .detected = hal::bit_extract(detected_bit, value) != 0,
-    .too_strong = hal::bit_extract(too_strong_bit, value) != 0,
-    .too_weak = hal::bit_extract(too_weak_bit, value) != 0,
+    .detected = hal::bit_is_set<detected_bit>(value),
+    .too_strong = hal::bit_is_set<too_strong_bit>(value),
+    .too_weak = hal::bit_is_set<too_weak_bit>(value),
   };
 }
 
@@ -106,25 +126,25 @@ hal::u16 as5600::magnitude()
 
 void as5600::power(power_mode p_mode)
 {
-  modify_register(
-    *m_i2c, conf_low, power_mode_mask, std::to_underlying(p_mode));
+  modify_register<power_mode_mask>(
+    *m_i2c, conf_low, std::to_underlying(p_mode));
 }
 
 as5600::power_mode as5600::power()
 {
   auto const value = read_registers<1>(*m_i2c, conf_low)[0];
-  return static_cast<power_mode>(hal::bit_extract(power_mode_mask, value));
+  return static_cast<power_mode>(hal::bit_extract<power_mode_mask>(value));
 }
 
 void as5600::watchdog(bool p_enabled)
 {
-  modify_register(
-    *m_i2c, conf_high, watchdog_bit, static_cast<hal::byte>(p_enabled));
+  modify_register<watchdog_bit>(
+    *m_i2c, conf_high, static_cast<hal::byte>(p_enabled));
 }
 
 bool as5600::watchdog()
 {
   auto const value = read_registers<1>(*m_i2c, conf_high)[0];
-  return hal::bit_extract(watchdog_bit, value) != 0;
+  return hal::bit_is_set<watchdog_bit>(value);
 }
 }  // namespace hal::sensor

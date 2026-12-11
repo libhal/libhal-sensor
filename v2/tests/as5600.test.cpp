@@ -29,21 +29,49 @@ int main()
 {
   using namespace boost::ut;
 
-  "constructor doesn't talk to the chip"_test = []() {
+  "constructor sets normal power mode by default"_test = []() {
     // Setup
     test::fake_i2c i2c;
+    // CONF low byte in LPM3, with the other bits set
+    i2c.read_queue = { 0b1111'1111 };
 
     // Exercise
     hal::sensor::as5600 encoder(i2c);
 
     // Verify
-    expect(that % 0 == i2c.calls.size());
+    expect(that % 2 == i2c.calls.size());
+    expect(that % address == i2c.calls[0].address);
+    expect(bytes{ 0x08 } == i2c.calls[0].written);
+    expect(bytes{ 0x08, 0b1111'1100 } == i2c.calls[1].written);
+  };
+
+  "constructor sets the power mode it's given"_test = []() {
+    // Setup
+    test::fake_i2c i2c;
+
+    // Exercise
+    hal::sensor::as5600 encoder(i2c,
+                                hal::sensor::as5600::power_mode::low_power_1);
+
+    // Verify
+    expect(bytes{ 0x08, 0b0000'0001 } == i2c.calls[1].written);
+  };
+
+  "constructor throws when nothing answers"_test = []() {
+    // Setup
+    test::fake_i2c i2c;
+    i2c.missing_address = address;
+
+    // Exercise + Verify
+    expect(throws<hal::no_such_device>(
+      [&i2c]() { hal::sensor::as5600 encoder(i2c); }));
   };
 
   "read returns the 12-bit RAW ANGLE register"_test = []() {
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     // The high nibble of the first byte is unused; make sure it's dropped
     i2c.read_queue = { 0xFA, 0xBC };
 
@@ -62,6 +90,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
 
     // Exercise
     auto const scale = encoder.scale();
@@ -76,6 +105,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     // MD (bit 5) and MH (bit 3): detected and too strong
     i2c.read_queue = { 0b0010'1000, 0b0001'0000 };
 
@@ -98,6 +128,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     i2c.read_queue = { 128, 0xF1, 0x23 };
 
     // Exercise
@@ -115,6 +146,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     i2c.read_queue = { 0b1111'1100 };
 
     // Exercise
@@ -130,6 +162,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     i2c.read_queue = { 0b1010'1011 };
 
     // Exercise
@@ -143,6 +176,7 @@ int main()
     // Setup
     test::fake_i2c i2c;
     hal::sensor::as5600 encoder(i2c);
+    i2c.calls.clear();
     i2c.read_queue = { 0b0001'1111, 0b1111'1111, 0b0010'0000 };
 
     // Exercise

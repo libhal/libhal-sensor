@@ -38,6 +38,9 @@ namespace hal::sensor {
  * angular range settings and its hysteresis only change the ANGLE register
  * and the OUT pin, so this driver doesn't use them, and the scale is always
  * 4,096 counts per turn.
+ *
+ * Datasheet (DS000365), from the product page:
+ * https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5600-position-sensor
  */
 export class as5600 final : public hal::rotation_sensor
 {
@@ -45,7 +48,9 @@ public:
   /// The only address the AS5600 answers to
   static constexpr hal::byte address = 0x36;
 
-  /// How often the chip samples, which sets its current draw
+  /// How often the chip samples, which sets its current draw. The PM bits of
+  /// the CONF register (datasheet Figure 22, page 19); the currents are
+  /// typical values from Figure 6, page 5.
   enum class power_mode : hal::u8
   {
     /// Always sampling: 6.5 mA
@@ -70,13 +75,21 @@ public:
   };
 
   /**
-   * @brief Create a driver for an AS5600
+   * @brief Create a driver for an AS5600 and set its power mode
    *
-   * Doesn't talk to the chip.
+   * Setting the power mode reads and writes the CONF register, which also
+   * checks that the chip is there.
    *
    * @param p_i2c - the bus the chip is on. It must outlive the driver.
+   * @param p_mode - how often the chip samples. `power_mode::normal` samples
+   * all the time, so readings are always current.
+   * @throws hal::no_such_device - if the chip doesn't acknowledge its
+   * address.
+   * @throws hal::io_error - on an I2C bus error.
+   * @throws hal::timed_out - if a transaction doesn't finish in time.
    */
-  explicit as5600(hal::ref<hal::i2c> p_i2c [[clang::lifetimebound]]);
+  explicit as5600(hal::ref<hal::i2c> p_i2c [[clang::lifetimebound]],
+                  power_mode p_mode = power_mode::normal);
 
   /**
    * @brief Read whether a magnet is detected and how strong its field is
@@ -90,10 +103,13 @@ public:
   [[nodiscard]] status_t status();
 
   /**
-   * @brief Read the automatic gain control's gain
+   * @brief Read the automatic gain control's (AGC) gain
    *
-   * Use it to set the air gap: the gain is mid-range when the magnet is at
-   * the right distance. It runs from 0 to 255 at 5 V, and 0 to 128 at 3.3 V.
+   * The chip raises its gain when the field is weak and lowers it when the
+   * field is strong, to make up for the magnet's strength, the air gap and
+   * temperature. Use it to set the air gap: the gain is mid-range when the
+   * magnet is at the right distance. It runs from 0 to 255 at 5 V, and 0 to
+   * 128 at 3.3 V (datasheet, AGC Register, page 20).
    *
    * @return hal::u8 - the gain
    * @throws hal::no_such_device - if the chip doesn't acknowledge its
