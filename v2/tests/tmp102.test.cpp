@@ -94,6 +94,8 @@ int main()
     expect(that % 273'212'500'000 == read_nanokelvin(0x00, 0x10));
     // 127.9375 °C: 0111 1111 1111, the largest reading
     expect(that % 401'087'500'000 == read_nanokelvin(0x7F, 0xF0));
+    // The low 4 bits aren't part of the reading
+    expect(that % 298'150'000'000 == read_nanokelvin(0x19, 0x0F));
   };
 
   "read keeps the sign of temperatures below zero"_test = []() {
