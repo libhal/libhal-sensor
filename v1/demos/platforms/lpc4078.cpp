@@ -20,35 +20,129 @@
 #include <libhal-arm-mcu/lpc40/uart.hpp>
 #include <libhal-arm-mcu/startup.hpp>
 #include <libhal-arm-mcu/system_control.hpp>
-#include <libhal-util/as_bytes.hpp>
+#include <libhal-util/steady_clock.hpp>
+#include <libhal/pointers.hpp>
+#include <libhal/units.hpp>
 
 #include <resource_list.hpp>
 
-void initialize_platform(resource_list& p_resources)
+void initialize_platform()
 {
   using namespace hal::literals;
-
-  p_resources.reset = []() { hal::cortex_m::reset(); };
   // Set the MCU to the maximum clock speed
   hal::lpc40::maximum(12.0_MHz);
+}
 
-  // Create a hardware counter
-  static hal::cortex_m::dwt_counter counter(
+namespace resources {
+using namespace hal::literals;
+
+std::pmr::polymorphic_allocator<> driver_allocator()
+{
+  static std::array<hal::byte, 1024> driver_memory{};
+  static std::pmr::monotonic_buffer_resource resource(
+    driver_memory.data(),
+    driver_memory.size(),
+    std::pmr::null_memory_resource());
+  return &resource;
+}
+
+void reset()
+{
+  hal::cortex_m::reset();
+}
+
+void sleep(hal::time_duration p_duration)
+{
+  auto delay_clock = resources::clock();
+  hal::delay(*delay_clock, p_duration);
+}
+
+hal::v5::optional_ptr<hal::steady_clock> clock_ptr;
+hal::v5::strong_ptr<hal::steady_clock> clock()
+{
+  if (clock_ptr) {
+    return clock_ptr;
+  }
+
+  clock_ptr = hal::v5::make_strong_ptr<hal::cortex_m::dwt_counter>(
+    driver_allocator(),
     hal::lpc40::get_frequency(hal::lpc40::peripheral::cpu));
-  p_resources.clock = &counter;
+  return clock_ptr;
+}
 
-  static hal::lpc40::output_pin led(1, 10);
-  p_resources.status_led = &led;
+hal::v5::optional_ptr<hal::serial> console_ptr;
+hal::v5::strong_ptr<hal::serial> console()
+{
+  if (console_ptr) {
+    return console_ptr;
+  }
 
   static std::array<hal::byte, 64> uart0_buffer{};
-  // Get and initialize UART0 for UART based logging
-  static hal::lpc40::uart uart0(0,
-                                uart0_buffer,
-                                hal::serial::settings{
-                                  .baud_rate = 115200,
-                                });
-  p_resources.console = &uart0;
-
-  static hal::lpc40::i2c i2c(2);
-  p_resources.i2c = &i2c;
+  console_ptr = hal::v5::make_strong_ptr<hal::lpc40::uart>(
+    driver_allocator(),
+    0,
+    uart0_buffer,
+    hal::serial::settings{
+      .baud_rate = 115200,
+    });
+  return console_ptr;
 }
+
+hal::v5::strong_ptr<hal::serial> uart2()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::optional_ptr<hal::output_pin> status_led_ptr;
+hal::v5::strong_ptr<hal::output_pin> status_led()
+{
+  if (status_led_ptr) {
+    return status_led_ptr;
+  }
+
+  status_led_ptr =
+    hal::v5::make_strong_ptr<hal::lpc40::output_pin>(driver_allocator(), 1, 10);
+  return status_led_ptr;
+}
+
+hal::v5::strong_ptr<hal::can_transceiver> can_transceiver()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::strong_ptr<hal::can_bus_manager> can_bus_manager()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::strong_ptr<hal::can_identifier_filter> can_identifier_filter()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::strong_ptr<hal::pwm> pwm()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::strong_ptr<hal::pwm16_channel> pwm_channel()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::strong_ptr<hal::pwm_group_manager> pwm_frequency()
+{
+  throw hal::operation_not_supported(nullptr);
+}
+
+hal::v5::optional_ptr<hal::i2c> i2c_ptr;
+hal::v5::strong_ptr<hal::i2c> i2c()
+{
+  if (i2c_ptr) {
+    return i2c_ptr;
+  }
+
+  i2c_ptr = hal::v5::make_strong_ptr<hal::lpc40::i2c>(driver_allocator(), 2);
+  return i2c_ptr;
+}
+}  // namespace resources
