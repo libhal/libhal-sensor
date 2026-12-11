@@ -94,8 +94,7 @@ hal::nanokelvin tmp102::driver_read()
   auto const celsius =
     mp_units::si::ice_point + mp_units::delta<celsius_256ths>(count);
   hal::nanokelvin const result =
-    celsius.in(mp_units::si::nano<mp_units::si::kelvin>)
-      .quantity_from(mp_units::si::absolute_zero);
+    celsius.quantity_from(mp_units::si::absolute_zero);
   return result;
 }
 }  // namespace hal::sensor
