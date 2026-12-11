@@ -33,6 +33,8 @@ namespace hal::sensor {
  *
  * `read()` waits for the conversion with `hal::sleep_for()`, so a waiter
  * provider must be set.
+ *
+ * Datasheet: https://www.ti.com/lit/ds/symlink/tmp102.pdf
  */
 export class tmp102 final : public hal::temperature_sensor
 {
