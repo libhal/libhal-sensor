@@ -2,14 +2,19 @@
     "version": "0.2",
     "language": "en",
     "words": [
+        "AFS",
         "CORDIC",
         "cppm",
         "Estell",
         "HYST",
         "Khalil",
         "libhal",
+        "MGMT",
+        "microdegrees",
         "nanokelvin",
         "PWMF",
-        "SBOS"
+        "SBOS",
+        "VLOGIC",
+        "XOUT"
     ]
 }
