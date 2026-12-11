@@ -65,8 +65,7 @@ hal::v5::strong_ptr<hal::steady_clock> clock()
   }
 
   clock_ptr = hal::v5::make_strong_ptr<hal::cortex_m::dwt_counter>(
-    driver_allocator(),
-    hal::lpc40::get_frequency(hal::lpc40::peripheral::cpu));
+    driver_allocator(), hal::lpc40::get_frequency(hal::lpc40::peripheral::cpu));
   return clock_ptr;
 }
 
@@ -78,13 +77,13 @@ hal::v5::strong_ptr<hal::serial> console()
   }
 
   static std::array<hal::byte, 64> uart0_buffer{};
-  console_ptr = hal::v5::make_strong_ptr<hal::lpc40::uart>(
-    driver_allocator(),
-    0,
-    uart0_buffer,
-    hal::serial::settings{
-      .baud_rate = 115200,
-    });
+  console_ptr =
+    hal::v5::make_strong_ptr<hal::lpc40::uart>(driver_allocator(),
+                                               0,
+                                               uart0_buffer,
+                                               hal::serial::settings{
+                                                 .baud_rate = 115200,
+                                               });
   return console_ptr;
 }
 
