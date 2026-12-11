@@ -67,21 +67,27 @@ hal::i16 to_counts(std::span<hal::byte const, 2> p_axis)
 /**
  * Convert one axis to µg, rounded to the nearest µg
  *
- * Full scale is 2^(AFS_SEL + 1) g over 32,768 counts, so one count is
- * 1,000,000 / 2^(14 - AFS_SEL) µg. 1,000,000 is 15,625 * 2^6, so that is
- * 15,625 / 2^(8 - AFS_SEL) µg: a multiply and a shift, no division.
+ * At AFS_SEL = 0, the ±2 g full scale spans 32,768 counts each way, and each
+ * step of AFS_SEL doubles it. `std::ratio` reduces 2,000,000 µg / 32,768 to
+ * 15,625 / 256, so a count is 15,625 / 2^(8 - AFS_SEL) µg: a multiply and a
+ * shift, no division.
  *
  * 32,768 * 15,625 is 512,000,000, under 2^31, so the math fits in 32 bits.
  */
 hal::micro_gravity to_micro_gravity(std::span<hal::byte const, 2> p_axis,
                                     hal::u8 p_afs_sel)
 {
+  using micro_g_per_count = std::ratio<2'000'000, 32'768>;
+  static_assert(std::has_single_bit(hal::u32{ micro_g_per_count::den }));
+  constexpr auto numerator = hal::u32{ micro_g_per_count::num };
+  constexpr auto den_bits =
+    std::countr_zero(hal::u32{ micro_g_per_count::den });
+
   hal::i32 const counts = to_counts(p_axis);
-  constexpr hal::u32 micro_g_numerator = 15'625;
-  auto const shift = static_cast<hal::u32>(8 - p_afs_sel);
+  auto const shift = static_cast<hal::u32>(den_bits - p_afs_sel);
   // Round the magnitude, then restore the sign, so rounding is symmetric
   auto const magnitude =
-    static_cast<hal::u32>((counts < 0) ? -counts : counts) * micro_g_numerator;
+    static_cast<hal::u32>((counts < 0) ? -counts : counts) * numerator;
   auto const half = hal::u32{ 1 } << (shift - 1U);
   auto const rounded = static_cast<hal::i32>((magnitude + half) >> shift);
   return { hal::i64{ (counts < 0) ? -rounded : rounded },
@@ -91,10 +97,11 @@ hal::micro_gravity to_micro_gravity(std::span<hal::byte const, 2> p_axis,
 /**
  * Convert one axis to µ°/s, rounded to the nearest µ°/s
  *
- * Full scale is 250 * 2^FS_SEL °/s over 32,768 counts, so one count is
- * 250,000,000 * 2^FS_SEL / 32,768 µ°/s, which is 1,953,125 / 2^(8 - FS_SEL):
- * a multiply and a shift, no division. The register map's 131 counts per °/s
- * is this 131.072 rounded.
+ * At FS_SEL = 0, the ±250 °/s full scale spans 32,768 counts each way, and
+ * each step of FS_SEL doubles it. `std::ratio` reduces 250,000,000 µ°/s /
+ * 32,768 to 1,953,125 / 256, so a count is 1,953,125 / 2^(8 - FS_SEL) µ°/s: a
+ * multiply and a shift, no division. The register map's 131 counts per °/s
+ * is 32,768 / 250 = 131.072, rounded.
  *
  * 32,768 * 1,953,125 is about 2^36, so unlike the accelerometer this needs
  * 64-bit math.
@@ -103,13 +110,17 @@ hal::microdegrees_per_second to_microdegrees_per_second(
   std::span<hal::byte const, 2> p_axis,
   hal::u8 p_fs_sel)
 {
+  using micro_dps_per_count = std::ratio<250'000'000, 32'768>;
+  static_assert(std::has_single_bit(hal::u64{ micro_dps_per_count::den }));
+  constexpr auto numerator = hal::u64{ micro_dps_per_count::num };
+  constexpr auto den_bits =
+    std::countr_zero(hal::u64{ micro_dps_per_count::den });
+
   hal::i64 const counts = to_counts(p_axis);
-  constexpr hal::u64 micro_dps_numerator = 1'953'125;
-  auto const shift = static_cast<hal::u32>(8 - p_fs_sel);
+  auto const shift = static_cast<hal::u32>(den_bits - p_fs_sel);
   // Round the magnitude, then restore the sign, so rounding is symmetric
   auto const magnitude =
-    static_cast<hal::u64>((counts < 0) ? -counts : counts) *
-    micro_dps_numerator;
+    static_cast<hal::u64>((counts < 0) ? -counts : counts) * numerator;
   auto const half = hal::u64{ 1 } << (shift - 1U);
   auto const rounded = static_cast<hal::i64>((magnitude + half) >> shift);
   return { (counts < 0) ? -rounded : rounded,
