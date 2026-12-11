@@ -5,6 +5,8 @@
         "cppm",
         "Estell",
         "Khalil",
-        "libhal"
+        "libhal",
+        "nanokelvin",
+        "SBOS"
     ]
 }
