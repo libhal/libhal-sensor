@@ -7,6 +7,15 @@
 
 libhal compatible device library for the sensor family of devices.
 
+| Directory | Package version  | Requires |
+| --------- | ---------------- | -------- |
+| `v1/`     | `1.x.y`          | libhal 4 |
+| `v2/`     | `2.0.0-alpha.N`  | libhal 5 |
+
+Each directory is built, tested and released on its own. `v2/` is being ported
+from `v1/` one driver at a time and is released as alphas until every driver
+is ported. The commands below are for `v1/`.
+
 ## 🏗️ Building Demos
 
 To build demos, start at the root of the repo and execute the following command:
