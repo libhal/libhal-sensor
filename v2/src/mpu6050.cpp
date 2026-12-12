@@ -67,17 +67,30 @@ hal::i16 to_counts(std::span<hal::byte const, 2> p_axis)
 /**
  * Convert one axis to µg, rounded to the nearest µg
  *
- * At AFS_SEL = 0, the ±2 g full scale spans 32,768 counts each way, and each
- * step of AFS_SEL doubles it. `std::ratio` reduces 2,000,000 µg / 32,768 to
- * 15,625 / 256, so a count is 15,625 / 2^(8 - AFS_SEL) µg: a multiply and a
- * shift, no division.
+ * At AFS_SEL = 0 the accelerometer measures ±2 g (product specification
+ * PS-MPU-6000A-00 revision 3.1, section 6.2, page 13:
+ * https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf#page=13),
+ * spread over the 32,768 counts on each side of zero. So one count is
+ * 2,000,000 µg / 32,768, and each step of AFS_SEL doubles it.
  *
- * 32,768 * 15,625 is 512,000,000, under 2^31, so the math fits in 32 bits.
+ * `std::ratio` reduces that fraction to 15,625 / 256. The denominator is a
+ * power of two, so dividing by it is a right shift by its bit count, 8, and
+ * each AFS_SEL step shifts one bit less. Reducing first keeps the product in
+ * 32 bits: 32,768 * 15,625 is 512,000,000, under 2^31.
+ *
+ * For example, 16,384 counts at ±2 g is 16,384 * 15,625 >> 8 = 1,000,000 µg.
  */
 hal::micro_gravity to_micro_gravity(std::span<hal::byte const, 2> p_axis,
                                     hal::u8 p_afs_sel)
 {
-  using micro_g_per_count = std::ratio<2'000'000, 32'768>;
+  constexpr hal::micro_gravity full_scale = 2 * hal::standard_gravity;
+  // A signed 16-bit reading runs from -32,768 to 32,767, so the full scale is
+  // 32,768 counts: one more than the largest positive count.
+  constexpr auto full_scale_counts =
+    hal::i64{ std::numeric_limits<hal::i16>::max() } + 1;
+  using micro_g_per_count =
+    std::ratio<full_scale.numerical_value_in(full_scale.unit),
+               full_scale_counts>;
   static_assert(std::has_single_bit(hal::u32{ micro_g_per_count::den }));
   constexpr auto numerator = hal::u32{ micro_g_per_count::num };
   constexpr auto den_bits =
@@ -97,20 +110,34 @@ hal::micro_gravity to_micro_gravity(std::span<hal::byte const, 2> p_axis,
 /**
  * Convert one axis to µ°/s, rounded to the nearest µ°/s
  *
- * At FS_SEL = 0, the ±250 °/s full scale spans 32,768 counts each way, and
- * each step of FS_SEL doubles it. `std::ratio` reduces 250,000,000 µ°/s /
- * 32,768 to 1,953,125 / 256, so a count is 1,953,125 / 2^(8 - FS_SEL) µ°/s: a
- * multiply and a shift, no division. The register map's 131 counts per °/s
- * is 32,768 / 250 = 131.072, rounded.
+ * At FS_SEL = 0 the gyroscope measures ±250 °/s (product specification
+ * PS-MPU-6000A-00 revision 3.1, section 6.1, page 12:
+ * https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf#page=12),
+ * spread over the 32,768 counts on each side of zero. So one count is
+ * 250,000,000 µ°/s / 32,768, and each step of FS_SEL doubles it. The
+ * specification's 131 counts per °/s is 32,768 / 250 = 131.072, rounded.
  *
- * 32,768 * 1,953,125 is about 2^36, so unlike the accelerometer this needs
- * 64-bit math.
+ * `std::ratio` reduces that fraction to 1,953,125 / 256. The denominator is a
+ * power of two, so dividing by it is a right shift by its bit count, 8, and
+ * each FS_SEL step shifts one bit less. 32,768 * 1,953,125 is about 2^36, so
+ * unlike the accelerometer this needs 64-bit math.
+ *
+ * For example, 131 counts at ±250 °/s is 131 * 1,953,125 >> 8 = 999,450.68,
+ * which rounds to 999,451 µ°/s.
  */
 hal::microdegrees_per_second to_microdegrees_per_second(
   std::span<hal::byte const, 2> p_axis,
   hal::u8 p_fs_sel)
 {
-  using micro_dps_per_count = std::ratio<250'000'000, 32'768>;
+  constexpr hal::microdegrees_per_second full_scale =
+    250 * (mp_units::angular::degree / mp_units::si::second);
+  // A signed 16-bit reading runs from -32,768 to 32,767, so the full scale is
+  // 32,768 counts: one more than the largest positive count.
+  constexpr auto full_scale_counts =
+    hal::i64{ std::numeric_limits<hal::i16>::max() } + 1;
+  using micro_dps_per_count =
+    std::ratio<full_scale.numerical_value_in(full_scale.unit),
+               full_scale_counts>;
   static_assert(std::has_single_bit(hal::u64{ micro_dps_per_count::den }));
   constexpr auto numerator = hal::u64{ micro_dps_per_count::num };
   constexpr auto den_bits =
