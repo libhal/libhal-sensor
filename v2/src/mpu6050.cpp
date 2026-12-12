@@ -88,9 +88,9 @@ hal::micro_gravity to_micro_gravity(std::span<hal::byte const, 2> p_axis,
   // 32,768 counts: one more than the largest positive count.
   constexpr auto full_scale_counts =
     hal::i64{ std::numeric_limits<hal::i16>::max() } + 1;
-  using micro_g_per_count =
-    std::ratio<full_scale.numerical_value_in(full_scale.unit),
-               full_scale_counts>;
+  constexpr auto full_scale_micro_g =
+    full_scale.numerical_value_in(full_scale.unit);
+  using micro_g_per_count = std::ratio<full_scale_micro_g, full_scale_counts>;
   static_assert(std::has_single_bit(hal::u32{ micro_g_per_count::den }));
   constexpr auto numerator = hal::u32{ micro_g_per_count::num };
   constexpr auto den_bits =
@@ -135,9 +135,10 @@ hal::microdegrees_per_second to_microdegrees_per_second(
   // 32,768 counts: one more than the largest positive count.
   constexpr auto full_scale_counts =
     hal::i64{ std::numeric_limits<hal::i16>::max() } + 1;
+  constexpr auto full_scale_micro_dps =
+    full_scale.numerical_value_in(full_scale.unit);
   using micro_dps_per_count =
-    std::ratio<full_scale.numerical_value_in(full_scale.unit),
-               full_scale_counts>;
+    std::ratio<full_scale_micro_dps, full_scale_counts>;
   static_assert(std::has_single_bit(hal::u64{ micro_dps_per_count::den }));
   constexpr auto numerator = hal::u64{ micro_dps_per_count::num };
   constexpr auto den_bits =
