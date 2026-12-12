@@ -28,10 +28,12 @@ libhal_add_library(sensor
     MODULES
         modules/hal.sensor.cppm
         modules/as5600.cppm
+        modules/icm20948.cppm
         modules/mpu6050.cppm
         modules/tmp102.cppm
     SOURCES
         src/as5600.cpp
+        src/icm20948.cpp
         src/mpu6050.cpp
         src/tmp102.cpp
 )
@@ -47,6 +49,7 @@ libhal_install_library(sensor NAMESPACE libhal PACKAGE_NAME libhal-sensor)
 libhal_add_tests(sensor
     TEST_NAMES
         as5600
+        icm20948
         mpu6050
         tmp102
     MODULES
