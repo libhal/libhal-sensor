@@ -23,80 +23,45 @@ import scatter_span;
 import :icm20948;
 
 namespace hal::sensor {
-// ICM-20948 datasheet, DS-000189 revision 1.3:
+// Register names, addresses and fields match the ICM-20948 datasheet,
+// DS-000189 revision 1.3. Search it for a register's name to find its page:
 // https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf
 namespace {
-/// WHO_AM_I: reads 0xEA on an ICM-20948. Section 8.1:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=36
-constexpr icm20948_register who_am_i{ .bank = 0, .address = 0x00 };
-/// USER_CTRL: DMP, FIFO and the auxiliary I2C master. Section 8.2:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=36
-constexpr icm20948_register user_ctrl{ .bank = 0, .address = 0x03 };
-/// PWR_MGMT_1: reset, sleep, low power and clock source. Section 8.4:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=37
-constexpr icm20948_register pwr_mgmt_1{ .bank = 0, .address = 0x06 };
-/// PWR_MGMT_2: turns the accelerometer and gyroscope off. Section 8.5:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=38
-constexpr icm20948_register pwr_mgmt_2{ .bank = 0, .address = 0x07 };
-/// INT_PIN_CFG: interrupt pin and auxiliary bus bypass. Section 8.6:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=38
-constexpr icm20948_register int_pin_cfg{ .bank = 0, .address = 0x0F };
-/// ACCEL_XOUT_H: the first of six registers holding X, Y and Z, each a
-/// 16-bit two's complement value, high byte first. Section 8.18:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=42
-constexpr icm20948_register accel_xout_h{ .bank = 0, .address = 0x2D };
-/// GYRO_XOUT_H: the first of six registers holding X, Y and Z, in the same
-/// format as the accelerometer's. Section 8.24:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=43
-constexpr icm20948_register gyro_xout_h{ .bank = 0, .address = 0x33 };
-/// GYRO_CONFIG_1: gyroscope filter and full scale. Section 10.2:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=59
-constexpr icm20948_register gyro_config_1{ .bank = 2, .address = 0x01 };
-/// ACCEL_CONFIG: accelerometer filter and full scale. Section 10.15:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=64
-constexpr icm20948_register accel_config{ .bank = 2, .address = 0x14 };
-/// REG_BANK_SEL: at the same address in every bank. Section 8.65:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=54
+// At the same address in every bank
 constexpr hal::byte reg_bank_sel = 0x7F;
 
-/// I2C_MST_EN, bit 5 of USER_CTRL: 0 hands the auxiliary pins to the bypass
-/// multiplexer
+// User bank 0
+constexpr icm20948_register who_am_i{ .bank = 0, .address = 0x00 };
+constexpr icm20948_register user_ctrl{ .bank = 0, .address = 0x03 };
 constexpr auto i2c_mst_en = hal::bit_mask::from<5>();
-/// BYPASS_EN, bit 1 of INT_PIN_CFG: 1 connects the auxiliary bus, and the
-/// magnetometer on it, to the host's bus. Section 4.11:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=22
-constexpr auto bypass_en = hal::bit_mask::from<1>();
-/// SLEEP, bit 6 of PWR_MGMT_1: 1 powers off all analog circuits
+constexpr icm20948_register pwr_mgmt_1{ .bank = 0, .address = 0x06 };
 constexpr auto sleep_bit = hal::bit_mask::from<6>();
-/// DISABLE_ACCEL, bits 5:3, and DISABLE_GYRO, bits 2:0, of PWR_MGMT_2: all
-/// zeros turns every axis on
+constexpr icm20948_register pwr_mgmt_2{ .bank = 0, .address = 0x07 };
+// DISABLE_ACCEL (bits 5:3) and DISABLE_GYRO (bits 2:0)
 constexpr auto disable_accel_and_gyro = hal::bit_mask::from<5, 0>();
-/// ACCEL_FS_SEL, bits 2 and 1 of ACCEL_CONFIG: the accelerometer's full scale
-constexpr auto accel_fs_sel = hal::bit_mask::from<2, 1>();
-/// GYRO_FS_SEL, bits 2 and 1 of GYRO_CONFIG_1: the gyroscope's full scale
-constexpr auto gyro_fs_sel = hal::bit_mask::from<2, 1>();
+constexpr icm20948_register int_pin_cfg{ .bank = 0, .address = 0x0F };
+constexpr auto bypass_en = hal::bit_mask::from<1>();
+constexpr icm20948_register accel_xout_h{ .bank = 0, .address = 0x2D };
+constexpr icm20948_register gyro_xout_h{ .bank = 0, .address = 0x33 };
 
-/// PWR_MGMT_1 for an awake chip: SLEEP, LP_EN and TEMP_DIS cleared, and
-/// CLKSEL = 1 to pick the PLL when it's ready. Use note 14.2 asks for
-/// CLKSEL = 1 to meet the datasheet's performance:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=81
+// User bank 2
+constexpr icm20948_register gyro_config_1{ .bank = 2, .address = 0x01 };
+constexpr auto gyro_fs_sel = hal::bit_mask::from<2, 1>();
+constexpr icm20948_register accel_config{ .bank = 2, .address = 0x14 };
+constexpr auto accel_fs_sel = hal::bit_mask::from<2, 1>();
+
+// PWR_MGMT_1 with SLEEP, LP_EN and TEMP_DIS cleared. Use note 14.2 asks for
+// CLKSEL = 1, which picks the PLL once it's ready, to meet the datasheet's
+// performance.
 constexpr hal::byte pwr_mgmt_1_awake = 0b0000'0001;
 
-/// The AK09916 magnetometer's fixed 7-bit address, reached through bypass
+// AK09916 magnetometer, at a fixed address once bypass connects it to the
+// host's bus
 constexpr hal::byte magnetometer_address = 0x0C;
-/// WIA2: the magnetometer's device ID, 0x09. Section 13.1:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=78
 constexpr hal::byte wia2 = 0x01;
-/// HXL: the first of six registers holding X, Y and Z, each a 16-bit two's
-/// complement value, low byte first. Section 13.3:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=78
 constexpr hal::byte hxl = 0x11;
-/// CNTL2: the magnetometer's operating mode. Section 13.5:
-/// https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf#page=79
 constexpr hal::byte cntl2 = 0x31;
-/// CNTL2 MODE: power-down
 constexpr hal::byte power_down_mode = 0b0'0000;
-/// CNTL2 MODE: continuous measurement mode 4, 100 Hz
 constexpr hal::byte continuous_100hz_mode = 0b0'1000;
 
 /// One axis, a 16-bit two's complement value, high byte first
@@ -220,8 +185,7 @@ hal::nanoteslas to_nanoteslas(std::span<hal::byte const, 2> p_axis,
     per_count.numerical_value_in(per_count.unit);
   // The AK09916 sends the low byte first, the reverse of `to_counts()`
   hal::i64 const counts = to_counts(std::array{ p_axis[1], p_axis[0] });
-  return { (p_sign * counts) * nanoteslas_per_count,
-           hal::nanoteslas::unit };
+  return { (p_sign * counts) * nanoteslas_per_count, hal::nanoteslas::unit };
 }
 }  // namespace
 

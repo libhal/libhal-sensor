@@ -23,36 +23,20 @@ import scatter_span;
 import :mpu6050;
 
 namespace hal::sensor {
-// MPU-6000/MPU-6050 register map, RM-MPU-6000A-00 revision 4.0:
+// Register names, addresses and fields match the MPU-6000/MPU-6050 register
+// map, RM-MPU-6000A-00 revision 4.0. Search it for a register's name to find
+// its page:
 // https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf
 namespace {
-/// GYRO_CONFIG: gyroscope self-test and full scale. Section 4.4:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=14
 constexpr hal::byte gyro_config = 0x1B;
-/// ACCEL_CONFIG: accelerometer self-test and full scale. Section 4.5:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=15
-constexpr hal::byte accel_config = 0x1C;
-/// ACCEL_XOUT_H: the first of six registers holding X, Y and Z, each a
-/// 16-bit two's complement value, high byte first. Section 4.18:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=30
-constexpr hal::byte accel_xout_h = 0x3B;
-/// GYRO_XOUT_H: the first of six registers holding X, Y and Z, in the same
-/// format as the accelerometer's. Section 4.20:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=32
-constexpr hal::byte gyro_xout_h = 0x43;
-/// PWR_MGMT_1: reset, sleep, cycle and clock source. Section 4.30:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=41
-constexpr hal::byte pwr_mgmt_1 = 0x6B;
-/// WHO_AM_I: reads 0x68 on a real MPU-6050. Section 4.34:
-/// https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf#page=46
-constexpr hal::byte who_am_i = 0x75;
-
-/// AFS_SEL, bits 4 and 3 of ACCEL_CONFIG: the accelerometer's full scale
-constexpr auto afs_sel = hal::bit_mask::from<4, 3>();
-/// FS_SEL, bits 4 and 3 of GYRO_CONFIG: the gyroscope's full scale
 constexpr auto fs_sel = hal::bit_mask::from<4, 3>();
-/// SLEEP, bit 6 of PWR_MGMT_1: 1 puts the chip in low power sleep mode
+constexpr hal::byte accel_config = 0x1C;
+constexpr auto afs_sel = hal::bit_mask::from<4, 3>();
+constexpr hal::byte accel_xout_h = 0x3B;
+constexpr hal::byte gyro_xout_h = 0x43;
+constexpr hal::byte pwr_mgmt_1 = 0x6B;
 constexpr auto sleep_bit = hal::bit_mask::from<6>();
+constexpr hal::byte who_am_i = 0x75;
 
 /// One axis, a 16-bit two's complement value, high byte first
 hal::i16 to_counts(std::span<hal::byte const, 2> p_axis)
