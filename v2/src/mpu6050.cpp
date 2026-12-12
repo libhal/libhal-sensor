@@ -28,15 +28,24 @@ namespace hal::sensor {
 // its page:
 // https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf
 namespace {
-constexpr hal::byte gyro_config = 0x1B;
-constexpr auto fs_sel = hal::bit_mask::from<4, 3>();
-constexpr hal::byte accel_config = 0x1C;
-constexpr auto afs_sel = hal::bit_mask::from<4, 3>();
-constexpr hal::byte accel_xout_h = 0x3B;
-constexpr hal::byte gyro_xout_h = 0x43;
-constexpr hal::byte pwr_mgmt_1 = 0x6B;
-constexpr auto sleep_bit = hal::bit_mask::from<6>();
-constexpr hal::byte who_am_i = 0x75;
+// GYRO_CONFIG
+constexpr hal::byte gyroscope_config = 0x1B;
+// FS_SEL
+constexpr auto gyroscope_scale_select = hal::bit_mask::from<4, 3>();
+// ACCEL_CONFIG
+constexpr hal::byte accelerometer_config = 0x1C;
+// AFS_SEL
+constexpr auto accelerometer_scale_select = hal::bit_mask::from<4, 3>();
+// ACCEL_XOUT_H, the first of six data registers
+constexpr hal::byte accelerometer_data = 0x3B;
+// GYRO_XOUT_H, the first of six data registers
+constexpr hal::byte gyroscope_data = 0x43;
+// PWR_MGMT_1
+constexpr hal::byte power_and_clock = 0x6B;
+// SLEEP
+constexpr auto sleep_enable = hal::bit_mask::from<6>();
+// WHO_AM_I
+constexpr hal::byte device_id = 0x75;
 
 /// One axis, a 16-bit two's complement value, high byte first
 hal::i16 to_counts(std::span<hal::byte const, 2> p_axis)
@@ -165,7 +174,7 @@ mpu6050::mpu6050(hal::ref<hal::i2c> p_i2c,
   , m_address(p_address)
 {
   // 0x68 on a real MPU-6050; 0x72 on a common clone that works the same
-  auto const id = read_register(who_am_i);
+  auto const id = read_register(device_id);
   if ((id != 0x68) and (id != 0x72)) {
     throw hal::no_such_device(m_address, this);
   }
@@ -177,7 +186,7 @@ mpu6050::mpu6050(hal::ref<hal::i2c> p_i2c,
 hal::accelerometer::read_t mpu6050::acceleration()
 {
   // A burst read gets all three axes from the same sample (section 4.18)
-  std::array const register_address{ accel_xout_h };
+  std::array const register_address{ accelerometer_data };
   auto const data =
     hal::write_then_read<6>(*m_i2c, m_address, { register_address });
   auto const afs = std::to_underlying(m_max_acceleration);
@@ -191,7 +200,7 @@ hal::accelerometer::read_t mpu6050::acceleration()
 hal::gyroscope::read_t mpu6050::angular_velocity()
 {
   // A burst read gets all three axes from the same sample (section 4.20)
-  std::array const register_address{ gyro_xout_h };
+  std::array const register_address{ gyroscope_data };
   auto const data =
     hal::write_then_read<6>(*m_i2c, m_address, { register_address });
   auto const fs = std::to_underlying(m_max_angular_velocity);
@@ -204,7 +213,8 @@ hal::gyroscope::read_t mpu6050::angular_velocity()
 
 void mpu6050::accelerometer_full_scale(max_acceleration p_full_scale)
 {
-  modify_register<afs_sel>(accel_config, std::to_underlying(p_full_scale));
+  modify_register<accelerometer_scale_select>(accelerometer_config,
+                                              std::to_underlying(p_full_scale));
   m_max_acceleration = p_full_scale;
 }
 
@@ -215,7 +225,8 @@ mpu6050::max_acceleration mpu6050::accelerometer_full_scale() const
 
 void mpu6050::gyroscope_full_scale(max_angular_velocity p_full_scale)
 {
-  modify_register<fs_sel>(gyro_config, std::to_underlying(p_full_scale));
+  modify_register<gyroscope_scale_select>(gyroscope_config,
+                                          std::to_underlying(p_full_scale));
   m_max_angular_velocity = p_full_scale;
 }
 
@@ -226,7 +237,8 @@ mpu6050::max_angular_velocity mpu6050::gyroscope_full_scale() const
 
 void mpu6050::sleep(bool p_sleep)
 {
-  modify_register<sleep_bit>(pwr_mgmt_1, static_cast<hal::byte>(p_sleep));
+  modify_register<sleep_enable>(power_and_clock,
+                                static_cast<hal::byte>(p_sleep));
 }
 
 mpu6050::accelerometer::accelerometer(hal::ref<mpu6050> p_imu)
