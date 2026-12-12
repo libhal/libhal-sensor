@@ -30,7 +30,7 @@ struct icm20948_register
  * on I2C
  *
  * The chip has three sensors, so this class doesn't implement an interface
- * itself. Read it directly with `acceleration()`, `angular_velocity()` and
+ * itself. Read them directly with `acceleration()`, `angular_velocity()` and
  * `magnetic_field()`, or wrap it in `icm20948::accelerometer`,
  * `icm20948::gyroscope` and `icm20948::magnetometer` to pass it to code that
  * takes the matching interface. The chip's temperature sensor isn't

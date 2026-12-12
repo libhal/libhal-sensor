@@ -28,43 +28,47 @@ namespace hal::sensor {
 // https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf
 namespace {
 // REG_BANK_SEL, at the same address in every bank
-constexpr hal::byte bank_select = 0x7F;
+constexpr hal::byte register_bank_select = 0x7F;
 
 // User bank 0
 
 // WHO_AM_I
-constexpr icm20948_register device_id{ .bank = 0, .address = 0x00 };
+constexpr icm20948_register who_am_i{ .bank = 0, .address = 0x00 };
 // USER_CTRL
 constexpr icm20948_register user_control{ .bank = 0, .address = 0x03 };
 // I2C_MST_EN
-constexpr auto auxiliary_i2c_controller_enable = hal::bit_mask::from<5>();
+constexpr auto i2c_master_enable = hal::bit_mask::from<5>();
 // PWR_MGMT_1
-constexpr icm20948_register power_and_clock{ .bank = 0, .address = 0x06 };
+constexpr icm20948_register power_management_1{ .bank = 0, .address = 0x06 };
 // SLEEP
-constexpr auto sleep_enable = hal::bit_mask::from<6>();
+constexpr auto sleep_bit = hal::bit_mask::from<6>();
 // PWR_MGMT_2
-constexpr icm20948_register sensor_power{ .bank = 0, .address = 0x07 };
+constexpr icm20948_register power_management_2{ .bank = 0, .address = 0x07 };
 // DISABLE_ACCEL (bits 5:3) and DISABLE_GYRO (bits 2:0)
-constexpr auto axis_disable = hal::bit_mask::from<5, 0>();
+constexpr auto disable_accelerometer_and_gyroscope =
+  hal::bit_mask::from<5, 0>();
 // INT_PIN_CFG
 constexpr icm20948_register interrupt_pin_config{ .bank = 0, .address = 0x0F };
 // BYPASS_EN
-constexpr auto auxiliary_bus_bypass = hal::bit_mask::from<1>();
+constexpr auto bypass_enable = hal::bit_mask::from<1>();
 // ACCEL_XOUT_H, the first of six data registers
-constexpr icm20948_register accelerometer_data{ .bank = 0, .address = 0x2D };
+constexpr icm20948_register accelerometer_x_out_high{
+  .bank = 0,
+  .address = 0x2D,
+};
 // GYRO_XOUT_H, the first of six data registers
-constexpr icm20948_register gyroscope_data{ .bank = 0, .address = 0x33 };
+constexpr icm20948_register gyroscope_x_out_high{ .bank = 0, .address = 0x33 };
 
 // User bank 2
 
 // GYRO_CONFIG_1
-constexpr icm20948_register gyroscope_config{ .bank = 2, .address = 0x01 };
+constexpr icm20948_register gyroscope_config_1{ .bank = 2, .address = 0x01 };
 // GYRO_FS_SEL
-constexpr auto gyroscope_scale_select = hal::bit_mask::from<2, 1>();
+constexpr auto gyroscope_full_scale_select = hal::bit_mask::from<2, 1>();
 // ACCEL_CONFIG
 constexpr icm20948_register accelerometer_config{ .bank = 2, .address = 0x14 };
 // ACCEL_FS_SEL
-constexpr auto accelerometer_scale_select = hal::bit_mask::from<2, 1>();
+constexpr auto accelerometer_full_scale_select = hal::bit_mask::from<2, 1>();
 
 // PWR_MGMT_1 with SLEEP, LP_EN and TEMP_DIS cleared. Use note 14.2 asks for
 // CLKSEL = 1, which picks the PLL once it's ready, to meet the datasheet's
@@ -79,7 +83,7 @@ constexpr hal::byte magnetometer_device_id = 0x01;
 // HXL, the first of six data registers
 constexpr hal::byte magnetometer_data = 0x11;
 // CNTL2
-constexpr hal::byte magnetometer_control = 0x31;
+constexpr hal::byte magnetometer_control_2 = 0x31;
 // CNTL2 MODE values
 constexpr hal::byte power_down_mode = 0b0'0000;
 constexpr hal::byte continuous_100hz_mode = 0b0'1000;
@@ -198,9 +202,12 @@ hal::microdegrees_per_second to_microdegrees_per_second(
 hal::nanoteslas to_nanoteslas(std::span<hal::byte const, 2> p_axis,
                               hal::i64 p_sign)
 {
-  constexpr hal::nanoteslas per_count =
-    15 *
-    (mp_units::mag_ratio<1, 100> * mp_units::si::micro<mp_units::si::tesla>);
+  using mp_units::mag_ratio;
+  using mp_units::si::micro;
+  using mp_units::si::tesla;
+  // 0.15 µT, as 15 hundredths of a µT to keep the math in integers
+  constexpr auto hundredth_of_a_microtesla = mag_ratio<1, 100> * micro<tesla>;
+  constexpr hal::nanoteslas per_count = 15 * hundredth_of_a_microtesla;
   constexpr auto nanoteslas_per_count =
     per_count.numerical_value_in(per_count.unit);
   // The AK09916 sends the low byte first, the reverse of `to_counts()`
@@ -218,7 +225,8 @@ void icm20948::select_bank(hal::u8 p_bank)
   // selects it again
   m_bank = 0xFF;
   // USER_BANK is bits 5:4; the other bits are reserved
-  std::array const command{ bank_select, static_cast<hal::byte>(p_bank << 4U) };
+  std::array const command{ register_bank_select,
+                            static_cast<hal::byte>(p_bank << 4U) };
   hal::write(*m_i2c, m_address, { command });
   m_bank = p_bank;
 }
@@ -247,7 +255,7 @@ void icm20948::modify_register(icm20948_register p_register, hal::byte p_value)
 
 void icm20948::magnetometer_mode(hal::byte p_mode)
 {
-  std::array const power_down{ magnetometer_control, power_down_mode };
+  std::array const power_down{ magnetometer_control_2, power_down_mode };
   hal::write(*m_i2c, magnetometer_address, { power_down });
   if (p_mode == power_down_mode) {
     return;
@@ -255,7 +263,7 @@ void icm20948::magnetometer_mode(hal::byte p_mode)
   // The AK09916 has to stay in power-down for at least 100 µs before it
   // takes another mode
   hal::sleep_for(std::chrono::microseconds(100));
-  std::array const command{ magnetometer_control, p_mode };
+  std::array const command{ magnetometer_control_2, p_mode };
   hal::write(*m_i2c, magnetometer_address, { command });
 }
 
@@ -266,14 +274,14 @@ icm20948::icm20948(hal::ref<hal::i2c> p_i2c,
   : m_i2c(p_i2c)
   , m_address(p_address)
 {
-  if (read_register(device_id) != 0xEA) {
+  if (read_register(who_am_i) != 0xEA) {
     throw hal::no_such_device(m_address, this);
   }
 
   // Bypass connects the magnetometer to the host's bus. It needs the
-  // auxiliary I2C controller off.
-  modify_register<auxiliary_i2c_controller_enable>(user_control, 0);
-  modify_register<auxiliary_bus_bypass>(interrupt_pin_config, 1);
+  // auxiliary I2C master off.
+  modify_register<i2c_master_enable>(user_control, 0);
+  modify_register<bypass_enable>(interrupt_pin_config, 1);
   std::array const id_address{ magnetometer_device_id };
   auto const magnetometer_id =
     hal::write_then_read<1>(*m_i2c, magnetometer_address, { id_address })[0];
@@ -281,8 +289,8 @@ icm20948::icm20948(hal::ref<hal::i2c> p_i2c,
     throw hal::no_such_device(magnetometer_address, this);
   }
 
-  write_register(power_and_clock, awake_with_pll_clock);
-  modify_register<axis_disable>(sensor_power, 0);
+  write_register(power_management_1, awake_with_pll_clock);
+  modify_register<disable_accelerometer_and_gyroscope>(power_management_2, 0);
   magnetometer_mode(continuous_100hz_mode);
   accelerometer_full_scale(p_max_acceleration);
   gyroscope_full_scale(p_max_angular_velocity);
@@ -290,9 +298,9 @@ icm20948::icm20948(hal::ref<hal::i2c> p_i2c,
 
 hal::accelerometer::read_t icm20948::acceleration()
 {
-  select_bank(accelerometer_data.bank);
+  select_bank(accelerometer_x_out_high.bank);
   // A burst read gets all three axes from the same sample
-  std::array const register_address{ accelerometer_data.address };
+  std::array const register_address{ accelerometer_x_out_high.address };
   auto const data =
     hal::write_then_read<6>(*m_i2c, m_address, { register_address });
   auto const fs = std::to_underlying(m_max_acceleration);
@@ -305,9 +313,9 @@ hal::accelerometer::read_t icm20948::acceleration()
 
 hal::gyroscope::read_t icm20948::angular_velocity()
 {
-  select_bank(gyroscope_data.bank);
+  select_bank(gyroscope_x_out_high.bank);
   // A burst read gets all three axes from the same sample
-  std::array const register_address{ gyroscope_data.address };
+  std::array const register_address{ gyroscope_x_out_high.address };
   auto const data =
     hal::write_then_read<6>(*m_i2c, m_address, { register_address });
   auto const fs = std::to_underlying(m_max_angular_velocity);
@@ -338,8 +346,8 @@ hal::magnetometer::read_t icm20948::magnetic_field()
 
 void icm20948::accelerometer_full_scale(max_acceleration p_full_scale)
 {
-  modify_register<accelerometer_scale_select>(accelerometer_config,
-                                              std::to_underlying(p_full_scale));
+  modify_register<accelerometer_full_scale_select>(
+    accelerometer_config, std::to_underlying(p_full_scale));
   m_max_acceleration = p_full_scale;
 }
 
@@ -350,8 +358,8 @@ icm20948::max_acceleration icm20948::accelerometer_full_scale() const
 
 void icm20948::gyroscope_full_scale(max_angular_velocity p_full_scale)
 {
-  modify_register<gyroscope_scale_select>(gyroscope_config,
-                                          std::to_underlying(p_full_scale));
+  modify_register<gyroscope_full_scale_select>(
+    gyroscope_config_1, std::to_underlying(p_full_scale));
   m_max_angular_velocity = p_full_scale;
 }
 
@@ -364,9 +372,9 @@ void icm20948::sleep(bool p_sleep)
 {
   if (p_sleep) {
     magnetometer_mode(power_down_mode);
-    modify_register<sleep_enable>(power_and_clock, 1);
+    modify_register<sleep_bit>(power_management_1, 1);
   } else {
-    modify_register<sleep_enable>(power_and_clock, 0);
+    modify_register<sleep_bit>(power_management_1, 0);
     magnetometer_mode(continuous_100hz_mode);
   }
 }

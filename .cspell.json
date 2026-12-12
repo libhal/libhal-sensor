@@ -14,6 +14,7 @@
         "libhal",
         "MGMT",
         "microdegrees",
+        "microtesla",
         "nanokelvin",
         "nanoteslas",
         "PWMF",
