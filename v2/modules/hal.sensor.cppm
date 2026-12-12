@@ -23,5 +23,6 @@
 export module hal.sensor;
 
 export import :as5600;
+export import :icm20948;
 export import :mpu6050;
 export import :tmp102;

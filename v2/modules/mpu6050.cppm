@@ -26,7 +26,7 @@ namespace hal::sensor {
  * in a new design; this driver is for older projects that already use it.
  *
  * The chip has two sensors, so this class doesn't implement an interface
- * itself. Read it directly with `acceleration()` and `angular_velocity()`,
+ * itself. Read them directly with `acceleration()` and `angular_velocity()`,
  * or wrap it in `mpu6050::accelerometer` and `mpu6050::gyroscope` to pass it
  * to code that takes `hal::accelerometer` or `hal::gyroscope`. The chip's
  * temperature sensor isn't supported yet.

@@ -3,18 +3,23 @@
     "language": "en",
     "words": [
         "AFS",
+        "CLKSEL",
         "CORDIC",
         "cppm",
         "doxygenclass",
         "Estell",
+        "HOFL",
         "HYST",
         "Khalil",
         "libhal",
         "MGMT",
         "microdegrees",
+        "microtesla",
         "nanokelvin",
+        "nanoteslas",
         "PWMF",
         "SBOS",
+        "VDDIO",
         "VLOGIC",
         "XOUT"
     ]
