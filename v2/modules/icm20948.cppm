@@ -21,7 +21,9 @@ namespace hal::sensor {
 /// One ICM-20948 register: the user bank it's in and its address there
 struct icm20948_register
 {
+  /// User bank, 0 to 3, as REG_BANK_SEL selects it
   hal::u8 bank;
+  /// Register address within that bank
   hal::byte address;
 };
 
