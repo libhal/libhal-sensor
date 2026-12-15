@@ -24,67 +24,68 @@ import :icm20948;
 
 namespace hal::sensor {
 // Register names, addresses and fields match the ICM-20948 datasheet,
-// DS-000189 revision 1.3. Search it for a register's name to find its page:
+// DS-000189 revision 1.3:
 // https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf
 namespace {
-// REG_BANK_SEL, at the same address in every bank
+// REG_BANK_SEL, at the same address in every bank (section 8.65, page 54)
 constexpr hal::byte register_bank_select = 0x7F;
 
 // User bank 0
 
-// WHO_AM_I
+// WHO_AM_I (section 8.1, page 36)
 constexpr icm20948_register who_am_i{ .bank = 0, .address = 0x00 };
-// USER_CTRL
+// USER_CTRL (section 8.2, page 36)
 constexpr icm20948_register user_control{ .bank = 0, .address = 0x03 };
-// I2C_MST_EN
+// I2C_MST_EN (section 8.2, page 36)
 constexpr auto i2c_master_enable = hal::bit_mask::from<5>();
-// PWR_MGMT_1
+// PWR_MGMT_1 (section 8.4, page 37)
 constexpr icm20948_register power_management_1{ .bank = 0, .address = 0x06 };
-// SLEEP
+// SLEEP (section 8.4, page 37)
 constexpr auto sleep_bit = hal::bit_mask::from<6>();
-// PWR_MGMT_2
+// PWR_MGMT_2 (section 8.5, page 38)
 constexpr icm20948_register power_management_2{ .bank = 0, .address = 0x07 };
-// DISABLE_ACCEL (bits 5:3) and DISABLE_GYRO (bits 2:0)
+// DISABLE_ACCEL in bits 5:3 and DISABLE_GYRO in bits 2:0 (section 8.5,
+// page 38)
 constexpr auto disable_accelerometer_and_gyroscope =
   hal::bit_mask::from<5, 0>();
-// INT_PIN_CFG
+// INT_PIN_CFG (section 8.6, page 38)
 constexpr icm20948_register interrupt_pin_config{ .bank = 0, .address = 0x0F };
-// BYPASS_EN
+// BYPASS_EN (section 8.6, page 38)
 constexpr auto bypass_enable = hal::bit_mask::from<1>();
-// ACCEL_XOUT_H, the first of six data registers
+// ACCEL_XOUT_H, the first of six data registers (section 8.18, page 42)
 constexpr icm20948_register accelerometer_x_out_high{
   .bank = 0,
   .address = 0x2D,
 };
-// GYRO_XOUT_H, the first of six data registers
+// GYRO_XOUT_H, the first of six data registers (section 8.24, page 43)
 constexpr icm20948_register gyroscope_x_out_high{ .bank = 0, .address = 0x33 };
 
 // User bank 2
 
-// GYRO_CONFIG_1
+// GYRO_CONFIG_1 (section 10.2, page 59)
 constexpr icm20948_register gyroscope_config_1{ .bank = 2, .address = 0x01 };
-// GYRO_FS_SEL
+// GYRO_FS_SEL (section 10.2, page 59)
 constexpr auto gyroscope_full_scale_select = hal::bit_mask::from<2, 1>();
-// ACCEL_CONFIG
+// ACCEL_CONFIG (section 10.15, page 64)
 constexpr icm20948_register accelerometer_config{ .bank = 2, .address = 0x14 };
-// ACCEL_FS_SEL
+// ACCEL_FS_SEL (section 10.15, page 64)
 constexpr auto accelerometer_full_scale_select = hal::bit_mask::from<2, 1>();
 
-// PWR_MGMT_1 with SLEEP, LP_EN and TEMP_DIS cleared. Use note 14.2 asks for
-// CLKSEL = 1, which picks the PLL once it's ready, to meet the datasheet's
-// performance.
+// PWR_MGMT_1 with SLEEP, LP_EN and TEMP_DIS cleared. CLKSEL = 1 picks the PLL
+// once it's ready, which is needed to meet the datasheet's performance
+// (section 14.2, page 81).
 constexpr hal::byte awake_with_pll_clock = 0b0000'0001;
 
 // AK09916 magnetometer, at a fixed address once bypass connects it to the
 // host's bus
 constexpr hal::byte magnetometer_address = 0x0C;
-// WIA2
+// WIA2 (section 13.1, page 78)
 constexpr hal::byte magnetometer_device_id = 0x01;
-// HXL, the first of six data registers
+// HXL, the first of six data registers (section 13.3, page 78)
 constexpr hal::byte magnetometer_data = 0x11;
-// CNTL2
+// CNTL2 (section 13.5, page 79)
 constexpr hal::byte magnetometer_control_2 = 0x31;
-// CNTL2 MODE values
+// CNTL2 MODE values (section 13.5, pages 79 and 80)
 constexpr hal::byte power_down_mode = 0b0'0000;
 constexpr hal::byte continuous_100hz_mode = 0b0'1000;
 
