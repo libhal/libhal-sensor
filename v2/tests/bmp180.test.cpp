@@ -36,25 +36,6 @@ constexpr std::array<hal::byte, 3> example_temperature{ 0x6C, 0xFA, 0x00 };
 /// The example's pressure measurement, UP = 23,843
 constexpr std::array<hal::byte, 3> example_pressure{ 0x5D, 0x23, 0x00 };
 
-/// Lock that counts how often it's locked and unlocked
-class counting_lock final : public hal::basic_lock
-{
-public:
-  int locks = 0;
-  int unlocks = 0;
-
-private:
-  void driver_lock() override
-  {
-    locks++;
-  }
-
-  void driver_unlock() override
-  {
-    unlocks++;
-  }
-};
-
 /// Queue the bytes that the constructor reads: the ID, then the calibration
 void queue_startup(
   test::fake_i2c& p_i2c,
@@ -77,7 +58,7 @@ struct example_chip
   }
 
   test::fake_i2c i2c;
-  counting_lock lock;
+  test::counting_lock lock;
   bmp180 barometer;
 };
 
