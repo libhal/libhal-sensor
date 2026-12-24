@@ -69,6 +69,25 @@ private:
   }
 };
 
+/// Lock that counts how often it's locked and unlocked
+class counting_lock final : public hal::basic_lock
+{
+public:
+  int locks = 0;
+  int unlocks = 0;
+
+private:
+  void driver_lock() override
+  {
+    locks++;
+  }
+
+  void driver_unlock() override
+  {
+    unlocks++;
+  }
+};
+
 /**
  * @brief Waiter that records how long it was asked to sleep, and doesn't
  */

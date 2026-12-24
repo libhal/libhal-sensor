@@ -11,7 +11,9 @@ them. Readings use the integer units from libhal 5, such as
    :stub-columns: 1
 
    * - Temperature
-     - :doc:`TMP102 <tmp102>`
+     - :doc:`TMP102 <tmp102>`, :doc:`BMP180 <bmp180>`
+   * - Pressure
+     - :doc:`BMP180 <bmp180>`
    * - Rotation
      - :doc:`AS5600 <as5600>`
    * - Motion
@@ -23,6 +25,7 @@ them. Readings use the integer units from libhal 5, such as
    :caption: Drivers
 
    tmp102
+   bmp180
    as5600
    mpu6050
    icm20948
