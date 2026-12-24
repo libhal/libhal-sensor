@@ -18,7 +18,7 @@ import std;
 
 import hal;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /**
  * @brief BMP180 driver: barometric pressure and temperature sensor on I2C
  *
@@ -222,4 +222,4 @@ private:
   calibration m_calibration{};
   pressure_mode m_mode;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

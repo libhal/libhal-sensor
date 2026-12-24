@@ -22,7 +22,7 @@ import scatter_span;
 
 import :icm20948;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // Register names, addresses and fields match the ICM-20948 datasheet,
 // DS-000189 revision 1.3:
 // https://cdn.sparkfun.com/assets/7/f/e/c/d/DS-000189-ICM-20948-v1.3.pdf
@@ -409,4 +409,4 @@ hal::magnetometer::read_t icm20948::magnetometer::driver_read()
 {
   return m_imu->magnetic_field();
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

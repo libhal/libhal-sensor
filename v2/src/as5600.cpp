@@ -22,7 +22,7 @@ import scatter_span;
 
 import :as5600;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // AS5600 datasheet, DS000365 v1-06 (June 2018), from the product page:
 // https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5600-position-sensor
 // Register addresses are from Figure 21, the register map, on page 18.
@@ -147,4 +147,4 @@ bool as5600::watchdog()
   auto const value = read_registers<1>(*m_i2c, conf_high)[0];
   return hal::bit_is_set<watchdog_bit>(value);
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

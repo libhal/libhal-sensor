@@ -29,7 +29,7 @@ import scatter_span;
 
 import :bmp180;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // Register names, addresses and sections match the BMP180 datasheet,
 // BST-BMP180-DS000-12 revision 2.8 (May 2015):
 // https://github.com/libhal/libhal-sensor/blob/main/datasheets/BMP180_Datasheet.pdf
@@ -218,4 +218,4 @@ hal::nanokelvin bmp180::temperature_sensor::driver_read()
 {
   return m_chip->temperature();
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2
