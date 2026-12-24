@@ -16,7 +16,7 @@ export module hal.sensor:as5600;
 
 import hal;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /**
  * @brief AS5600 driver: 12-bit magnetic rotary position sensor on I2C
  *
@@ -189,4 +189,4 @@ private:
 
   hal::ref<hal::i2c> m_i2c;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

@@ -17,7 +17,7 @@ export module hal.sensor:icm20948;
 import hal;
 import hal.util;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /// One ICM-20948 register: the user bank it's in and its address there
 struct icm20948_register
 {
@@ -307,4 +307,4 @@ private:
   max_acceleration m_max_acceleration = max_acceleration::g2;
   max_angular_velocity m_max_angular_velocity = max_angular_velocity::dps250;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

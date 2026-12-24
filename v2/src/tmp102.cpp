@@ -22,7 +22,7 @@ import scatter_span;
 
 import :tmp102;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // TMP102 datasheet, SBOS397I (June 2024):
 // https://www.ti.com/lit/ds/symlink/tmp102.pdf
 namespace {
@@ -98,4 +98,4 @@ hal::nanokelvin tmp102::driver_read()
     celsius.quantity_from(mp_units::si::absolute_zero);
   return result;
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

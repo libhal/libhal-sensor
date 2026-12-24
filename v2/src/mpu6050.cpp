@@ -22,7 +22,7 @@ import scatter_span;
 
 import :mpu6050;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // Register names, addresses and fields match the MPU-6000/MPU-6050 register
 // map, RM-MPU-6000A-00 revision 4.0. Search it for a register's name to find
 // its page:
@@ -260,4 +260,4 @@ hal::gyroscope::read_t mpu6050::gyroscope::driver_read()
 {
   return m_imu->angular_velocity();
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2
