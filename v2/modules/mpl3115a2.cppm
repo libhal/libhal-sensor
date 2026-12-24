@@ -16,7 +16,7 @@ export module hal.sensor:mpl3115a2;
 
 import hal;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /**
  * @brief MPL3115A2 driver: barometric pressure and temperature sensor on I2C
  *
@@ -188,4 +188,4 @@ private:
   hal::ref<hal::basic_lock> m_lock;
   oversampling m_oversampling;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

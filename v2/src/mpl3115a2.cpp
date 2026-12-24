@@ -29,7 +29,7 @@ import scatter_span;
 
 import :mpl3115a2;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 // Register names, addresses and sections match the MPL3115A2S datasheet,
 // DS15212 revision 1:
 // https://www.st.com/resource/en/datasheet/mpl3115a2s.pdf
@@ -153,4 +153,4 @@ hal::nanokelvin mpl3115a2::temperature_sensor::driver_read()
 {
   return m_chip->read().temperature;
 }
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2
