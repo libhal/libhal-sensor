@@ -16,7 +16,7 @@ export module hal.sensor:tmp102;
 
 import hal;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /**
  * @brief TMP102 driver: digital temperature sensor on I2C
  *
@@ -77,4 +77,4 @@ private:
   hal::ref<hal::i2c> m_i2c;
   hal::byte m_address;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2

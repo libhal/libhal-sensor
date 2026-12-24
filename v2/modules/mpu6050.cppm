@@ -17,7 +17,7 @@ export module hal.sensor:mpu6050;
 import hal;
 import hal.util;
 
-namespace hal::sensor {
+namespace hal::sensor::inline v2 {
 /**
  * @brief MPU-6050 driver: 6-axis accelerometer and gyroscope on I2C
  *
@@ -237,4 +237,4 @@ private:
   max_acceleration m_max_acceleration = max_acceleration::g2;
   max_angular_velocity m_max_angular_velocity = max_angular_velocity::dps250;
 };
-}  // namespace hal::sensor
+}  // namespace hal::sensor::inline v2
