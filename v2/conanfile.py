@@ -36,7 +36,7 @@ class libhal_sensor_conan(ConanFile):
                    "pressure sensors, for libhal 5")
     topics = ("sensor", "imu", "temperature", "libhal", "driver")
     settings = "compiler", "build_type", "os", "arch"
-    exports_sources = "modules/*", "src/*", "tests/*", "CMakeLists.txt", "LICENSE"
+    exports_sources = "modules/*", "src/*", "tests/*", "CMakeLists.txt"
     package_type = "static-library"
     shared = False
 
@@ -70,9 +70,10 @@ class libhal_sensor_conan(ConanFile):
     def requirements(self):
         # libhal 5 and libhal-util 6 are only released as pre-releases
         # (alpha.N) so far. Remove include_prerelease once they are published.
-        self.requires("libhal/[>=5.0.0-alpha.43 <6, include_prerelease]",
+        # libhal 5.0.0-alpha.47 changed the layout of its exceptions.
+        self.requires("libhal/[>=5.0.0-alpha.47 <6, include_prerelease]",
                       transitive_headers=True)
-        self.requires("libhal-util/[>=6.0.0-alpha.17 <7, include_prerelease]",
+        self.requires("libhal-util/[>=6.0.0-alpha.33 <7, include_prerelease]",
                       transitive_headers=True)
 
     def layout(self):
@@ -83,6 +84,12 @@ class libhal_sensor_conan(ConanFile):
             str(self.settings.compiler.version)
         )
         cmake_layout(self, build_folder=str(build_path))
+
+    def export_sources(self):
+        # These files are in the root of the repository.
+        root = Path(self.recipe_folder).parent
+        copy(self, "LICENSE", src=root, dst=self.export_sources_folder)
+        copy(self, "NOTICE", src=root, dst=self.export_sources_folder)
 
     def set_version(self):
         # Use latest if not specified via command line
@@ -109,6 +116,9 @@ class libhal_sensor_conan(ConanFile):
         cmake.install()
 
         copy(self, "LICENSE",
+             dst=Path(self.package_folder) / "licenses",
+             src=self.source_folder)
+        copy(self, "NOTICE",
              dst=Path(self.package_folder) / "licenses",
              src=self.source_folder)
 
