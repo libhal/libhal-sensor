@@ -31,7 +31,7 @@ namespace hal::sensor::inline v2 {
  * ```cpp
  * hal::sensor::as5600 encoder(i2c);
  * auto const count = encoder.read();  // 0 to 4,095
- * auto const turns = hal::to_revolutions(count, encoder.scale());
+ * auto const angle = hal::to_microdegrees(count, encoder.scale());
  * ```
  *
  * `read()` returns the RAW ANGLE register. The chip's start, stop and
