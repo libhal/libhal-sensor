@@ -17,10 +17,18 @@
 import std;
 
 import hal;
+import hal.util;
 import hal.sensor;
 import test_sensor;
 
 namespace {
+// The bus helpers accept the driver, and use its limits
+static_assert(hal::i2c_bus_rate<hal::sensor::bmp180>(2'000'000 *
+                                                     mp_units::si::hertz) ==
+              400'000 * mp_units::si::hertz);
+static_assert(hal::i2c_bus_slack<hal::sensor::bmp180>() ==
+              std::chrono::nanoseconds(1'000'000));
+
 using hal::sensor::bmp180;
 using namespace std::chrono_literals;
 
