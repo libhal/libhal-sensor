@@ -72,6 +72,14 @@ public:
   /// The only address the BMP180 answers to
   static constexpr hal::byte address = 0b111'0111;
 
+  /// The fastest I2C clock the chip supports in fast mode (datasheet page 19).
+  /// Its high-speed mode is faster, but this driver doesn't use it.
+  static constexpr hal::hertz max_clock_rate = 400'000 * mp_units::si::hertz;
+  /// The chip can't stretch the I2C clock, because its SCL pin is only an input
+  /// (datasheet page 23).
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /// How many samples the chip averages for each pressure reading. More
   /// samples have less noise but take longer. Datasheet section 3.3.1,
   /// Table 3, page 12.
