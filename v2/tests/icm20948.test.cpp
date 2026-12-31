@@ -17,10 +17,18 @@
 import std;
 
 import hal;
+import hal.util;
 import hal.sensor;
 import test_sensor;
 
 namespace {
+// The bus helpers accept the driver, and use its limits
+static_assert(hal::i2c_bus_rate<hal::sensor::icm20948>(2'000'000 *
+                                                       mp_units::si::hertz) ==
+              400'000 * mp_units::si::hertz);
+static_assert(hal::i2c_bus_slack<hal::sensor::icm20948>() ==
+              std::chrono::nanoseconds(1'000'000));
+
 using bytes = std::vector<hal::byte>;
 using icm20948 = hal::sensor::icm20948;
 using max_acceleration = icm20948::max_acceleration;

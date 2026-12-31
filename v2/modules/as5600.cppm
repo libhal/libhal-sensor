@@ -48,6 +48,12 @@ public:
   /// The only address the AS5600 answers to
   static constexpr hal::byte address = 0x36;
 
+  /// The fastest I2C clock the chip supports (datasheet page 10)
+  static constexpr hal::hertz max_clock_rate = 1'000'000 * mp_units::si::hertz;
+  /// The chip doesn't stretch the I2C clock (datasheet page 10)
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /// How often the chip samples, which sets its current draw. The PM bits of
   /// the CONF register (datasheet Figure 22, page 19); the currents are
   /// typical values from Figure 6, page 5.

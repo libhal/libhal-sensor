@@ -48,6 +48,14 @@ public:
   /// Address with the ADD0 pin tied to SCL
   static constexpr hal::byte address_scl = 0b100'1011;
 
+  /// The fastest I2C clock the chip supports (datasheet page 6). Its high-speed
+  /// mode is faster, but this driver doesn't use it.
+  static constexpr hal::hertz max_clock_rate = 400'000 * mp_units::si::hertz;
+  /// The chip can't stretch the I2C clock, because its SCL pin is only an input
+  /// (datasheet page 3).
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /**
    * @brief Create a driver for a TMP102 and put it in shutdown mode
    *
