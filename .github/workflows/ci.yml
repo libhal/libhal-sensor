@@ -54,11 +54,12 @@ jobs:
         id: filter
         with:
           filters: |
+            # Changes to the documentation don't start the builds.
             v1:
-              - "v1/**"
+              - "v1/**/!(*.md)"
               - ".github/workflows/ci.yml"
             v2:
-              - "v2/**"
+              - "v2/**/!(*.md)"
               - ".github/workflows/ci.yml"
 
   library_check_v1:
