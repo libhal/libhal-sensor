@@ -30,12 +30,14 @@ libhal_add_library(sensor
         modules/as5600.cppm
         modules/bmp180.cppm
         modules/icm20948.cppm
+        modules/mpl3115a2.cppm
         modules/mpu6050.cppm
         modules/tmp102.cppm
     SOURCES
         src/as5600.cpp
         src/bmp180.cpp
         src/icm20948.cpp
+        src/mpl3115a2.cpp
         src/mpu6050.cpp
         src/tmp102.cpp
 )
@@ -53,6 +55,7 @@ libhal_add_tests(sensor
         as5600
         bmp180
         icm20948
+        mpl3115a2
         mpu6050
         tmp102
     MODULES
