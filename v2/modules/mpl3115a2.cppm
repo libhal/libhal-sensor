@@ -67,6 +67,12 @@ public:
   /// The only address the MPL3115A2 answers to
   static constexpr hal::byte address = 0b110'0000;
 
+  /// The fastest I2C clock the chip supports (datasheet page 12)
+  static constexpr hal::hertz max_clock_rate = 400'000 * mp_units::si::hertz;
+  /// The chip doesn't stretch the I2C clock (datasheet page 12)
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /// How many samples the chip averages for each reading. More samples have
   /// less noise, from 19 Pa RMS at `x1` to 1.5 Pa RMS at `x128`, but take
   /// longer. The OS bits of CTRL_REG1 (datasheet Tables 45 and 46, pages 34
