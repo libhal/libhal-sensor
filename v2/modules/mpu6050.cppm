@@ -54,6 +54,14 @@ public:
   /// Address with the AD0 pin tied to VLOGIC
   static constexpr hal::byte address_voltage_high = 0b110'1001;
 
+  /// The fastest I2C clock the chip supports (product specification
+  /// PS-MPU-6000A, revision 3.1, "I2C Timing Characterization")
+  static constexpr hal::hertz max_clock_rate = 400'000 * mp_units::si::hertz;
+  /// The product specification doesn't say how long the chip stretches the I2C
+  /// clock, so this assumes that it doesn't.
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /// The largest acceleration each axis can measure, in either direction.
   /// AFS_SEL in ACCEL_CONFIG (register map section 4.5, page 15).
   enum class max_acceleration : hal::u8

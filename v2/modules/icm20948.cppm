@@ -68,6 +68,14 @@ public:
   /// Address with the AD0 pin tied to VDDIO. Most breakout boards use this.
   static constexpr hal::byte address_voltage_high = 0b110'1001;
 
+  /// The fastest I2C clock that the chip and its magnetometer support
+  /// (datasheet page 16)
+  static constexpr hal::hertz max_clock_rate = 400'000 * mp_units::si::hertz;
+  /// The datasheet doesn't say how long the chip stretches the I2C clock, so
+  /// this assumes that it doesn't.
+  static constexpr hal::time_duration max_clock_stretch =
+    hal::time_duration::zero();
+
   /// The largest acceleration each axis can measure, in either direction.
   /// ACCEL_FS_SEL in ACCEL_CONFIG (datasheet section 10.15, page 64).
   enum class max_acceleration : hal::u8
