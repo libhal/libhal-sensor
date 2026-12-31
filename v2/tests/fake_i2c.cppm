@@ -72,7 +72,7 @@ private:
 /**
  * @brief Waiter that records how long it was asked to sleep, and doesn't
  */
-class recording_waiter : public hal::blocking_waiter
+class recording_waiter : public hal::waiter
 {
 public:
   /// Every duration passed to `sleep_for()`, in order
@@ -83,11 +83,16 @@ private:
   {
   }
 
-  void driver_block() override
+  void driver_wait() override
   {
   }
 
-  bool driver_block_for(hal::time_duration) override
+  time_point driver_now() override
+  {
+    return time_point{};
+  }
+
+  bool driver_wait_until(time_point) override
   {
     return true;
   }
@@ -125,7 +130,7 @@ public:
   }
 
 private:
-  static hal::blocking_waiter& provider()
+  static hal::waiter& provider()
   {
     return installed_waiter;
   }
